@@ -854,7 +854,7 @@ const TUTK='shihonoban-tut',tutDrop=()=>{try{localStorage.removeItem(TUTK)}catch
 function tutKeep(){if(!T||T.gone||!T.n||sel||hasSave())return;try{localStorage.setItem(TUTK,JSON.stringify({n:T.n,S}))}catch(e){}}
 function tutBack(){let d=null;try{d=JSON.parse(localStorage.getItem(TUTK)||'null')}catch(e){}if(!d||!d.S||!d.S.B||!(d.n>0&&d.n<TUT.length))return false;hut();setFrames();titled=false;hide();document.body.classList.add('tut');T={n:d.n};S=d.S;sel=ask=null;msg='';$('units').innerHTML='';go();return true}
 const setFrames=()=>{frames=[];try{const s=JSON.parse((localStorage.getItem(KEY)||'null').replace(/sukashi/g,'jueki'));if(s&&s.run)frames=sewn(s.run).slice(0,3)}catch(e){}};
-function startTut(){if(isUra(myNm)&&!hasSave())return uraPro();hut();setFrames();titled=false;hide();document.body.classList.add('tut');T={n:hasSave()?4:0};S=newGame(1);S.B=Array.from({length:4},()=>[null,null,null,null]);const c=(id,k)=>({id,k});
+function startTut(){if(isUra(myNm)&&!hasSave())return uraPro();if(!hasSave())dexWipe();hut();setFrames();titled=false;hide();document.body.classList.add('tut');T={n:hasSave()?4:0};S=newGame(1);S.B=Array.from({length:4},()=>[null,null,null,null]);const c=(id,k)=>({id,k});
  S.nid=900;S.me.hand=[c(801,'shimi'),c(802,'tobi'),c(803,'kuwa')];S.me.deck=[c(808,'nana'),c(807,'hamushi'),c(806,'ten'),c(805,'yadori'),c(804,'hasami')];S.me.tk=0;['kabu','kama','kabu','kama'].forEach((k,i)=>S.me.life[i].c=c(820+i,k));
  S.foe.hand=[];S.foe.life.forEach((l,i)=>l.c=c(830+i,'ari'));sel=ask=null;msg='';$('units').innerHTML='';if(keyGot){S.B=S.B.map(()=>[null,null,null,null]);return emptyHut()}go()}
 function check(){if(T&&!busy&&step().done&&step().done()){T.n++;go()}}
@@ -942,7 +942,7 @@ async function nextMe(){S.turn++;{const ft=S.feint,h0=S.me.hand.length,l=begin(S
 const PVK='shihonoban-prev',OCK='shihonoban-oc',URK='shihonoban-ura';
 const isUra=t=>(t||'').replace(/[\s、。，．!！]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt()-96))==='ごめんねそらまめ';
 const uraSt=()=>{try{return+localStorage.getItem(URK)||0}catch(e){return 0}},uraSet=n=>{try{if(n>uraSt())localStorage.setItem(URK,n)}catch(e){}};
-function ocSave(run){try{localStorage.setItem(OCK,JSON.stringify({deck:run.deck,items:run.items||[],types:run.types||{},n:run.n||0,name:isUra(myNm)?'':myNm}))}catch(e){}}
+function ocSave(run){dexLoad();try{localStorage.setItem(OCK,JSON.stringify({dex:[...dex],deck:run.deck,items:run.items||[],types:run.types||{},n:run.n||0,name:isUra(myNm)?'':myNm}))}catch(e){}}
 function ocGet(){try{return JSON.parse(localStorage.getItem(OCK)||'null')}catch(e){return null}}
 function uraRun(lv){if(lv===14)return{...newRun(),deck:[...TSUME.hand,...TSUME.deck]};const o=ocGet();return o?{...newRun(),deck:[...o.deck],items:(o.items||[]).filter(k=>ITEMS[k]),types:o.types||{},n:o.n||0}:newRun()}
 function uraName(){const o=ocGet();let n=o&&o.name||'';try{n=n||localStorage.getItem(PVK)||''}catch(e){}return isUra(n)?'':n}
@@ -975,15 +975,16 @@ async function uraType(el,t,ms,k){el.textContent='';for(const c of t){el.textCon
 async function uraLine(f,t,hold,k,ms=110,cls=''){const p=f.querySelector('p');p.className=cls;p.style.opacity=1;if(!await uraType(p,t,ms,k))return false;if(!await uraWait(hold,k))return false;p.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=e=>{p.textContent='';e.target.cancel()};return uraWait(900,k)}
 let fdB=null;
 function uraFade(ms){if(!bgOn||bg.paused||bg.dataset.t==='none')return;bg.dataset.t='none';bgWant=false;scn='none';const v=bg.volume;bg.volume=.5;const can=Math.abs(bg.volume-.5)<.01;try{bg.volume=v}catch(e){}if(can||!fdB||!AC||AC.state!=='running')return fadeBg(ms);const s=AC.createBufferSource(),a=AC.createGain(),n=AC.currentTime;s.buffer=fdB;s.loop=true;s.connect(a);a.connect(AC.destination);a.gain.setValueAtTime(1,n);a.gain.linearRampToValueAtTime(.0001,n+ms/1000);s.start(n,bg.currentTime%fdB.duration);s.stop(n+ms/1000+.1);bg.pause()}
-async function uraPro(){const k=++uraTok,real=uraName(),again=uraSt()===2;hut();setFrames();titled=false;hide();T={n:0};document.body.classList.add('tut','upr');S=newGame(1);S.B=Array.from({length:4},()=>[null,null,null,null]);S.me.hand=[];S.me.deck=[];sel=ask=null;busy=true;msg='';$('units').innerHTML='';say('');scn='title';tune();bgm();paint();scrollTo(0,0);for(const n of['ura0','ura1'])mus(n).catch(()=>{});if(AC)raw('title').then(q=>AC.decodeAudioData(q.buffer)).then(b=>fdB=b,()=>{});
+async function uraPro(dv){const ok=dv||allGet(),oc=ok&&ocGet();if(oc&&oc.dex){dex=new Set(oc.dex);dexSave()}const k=++uraTok,real=uraName(),again=uraSt()===2;hut();setFrames();titled=false;hide();T={n:0};document.body.classList.add('tut','upr');S=newGame(1);S.B=Array.from({length:4},()=>[null,null,null,null]);S.me.hand=[];S.me.deck=[];sel=ask=null;busy=true;msg='';$('units').innerHTML='';say('');scn='title';tune();bgm();paint();scrollTo(0,0);for(const n of['ura0','ura1'])mus(n).catch(()=>{});if(AC)raw('title').then(q=>AC.decodeAudioData(q.buffer)).then(b=>fdB=b,()=>{});
  const phrase=myNm,s=$('say'),line=async(t,ms,hold)=>{s.textContent='';return await uraType(s,t,ms,k)&&await uraWait(hold,k)};
  if(!await uraWait(350,k))return;if(!await line('やあ。音を、出してもいいかい？',85,1500))return;
  s.textContent='';const a='この森に迷い込んだんだね、\n';if(!await uraType(s,a,110,k))return;uraFade(5200);for(const c of phrase+'。'){s.textContent+=c;if(!await uraWait(230,k))return}if(!await uraWait(2400,k))return;
  s.textContent='';if(!await uraWait(1700,k))return;if(!await line('……ごめんね、そらまめ？',230,1300))return;
- fdB=null;myNm=real;try{localStorage.setItem(NMK,myNm)}catch(e){}uraSet(1);
+ fdB=null;myNm=real;try{localStorage.setItem(NMK,myNm)}catch(e){}if(!ok)return uraShut(k);uraSet(1);
  const f=await uraBox(k);if(!f)return;if(!await uraWait(2600,k))return;
  if(again)return uraSwap(k);
  if(!await uraLine(f,'……だれか、来た。',1500,k))return;if(!await uraLine(f,'あなたは、だれ？',1800,k))return;if(!await uraLine(f,`${real||'あなた'}……\n知らない、名前。`,1800,k))return;if(!await uraLine(f,'なんのために、\nここへ来たの。',1900,k))return;uraFade(700);if(!await uraWait(1900,k))return;if(!await uraLine(f,'……帰ってよ。',1500,k,190))return;uraFight(13)}
+async function uraShut(k){const d=document.createElement('div');d.id='ubk';document.body.append(d);if(!await uraWait(3200,k)){d.remove();return}busy=false;T=null;document.body.classList.remove('tut','upr');S=newGame();$('units').innerHTML='';title(hasSave());d.style.animation='none';d.style.transition='opacity 1.6s';void d.offsetWidth;d.style.opacity=0;setTimeout(()=>d.remove(),1700)}
 async function uraBox(k){const d=document.createElement('div');d.id='ubk';document.body.append(d);d.innerHTML='<div class="tit utz"></div>';const z=d.firstChild;if(!await uraWait(2000,k)){d.remove();return}
  dexLoad();z.innerHTML=`<div class="tbg"><div>${DEX.slice(0,8).map(slot).join('')}</div><div>${BOX().replace(/<(button|span) class="sl blu[\s\S]*?<\/b><\/\1>/,()=>`<span class="sl blu ugo"><i>${gu(MONA)}</i><b></b></span>`)}</div></div>`;
  scn='ura0';bg.dataset.t='';tune();bgm();d.classList.add('on');if(!await uraWait(2800,k)){d.remove();return}
@@ -1011,7 +1012,7 @@ async function uraEnd(){const k=++uraTok;document.body.classList.add('uen');uraS
  f.classList.add('uz-end');if(!await uraWait(4200,k))return;document.body.classList.add('ufin');busy=false;allClear(1);f.style.transition='opacity 1.6s';f.style.opacity=0;setTimeout(()=>f.remove(),1700)}
 const SHO=[250,90]; // とまる肩の位置（立ち絵の座標）
 function devRun(){const q=S&&S.run&&S.run.deck.length>DECK.length?S.run:null;return q||{...newRun(),deck:[...DECK,'hanmyo','jigoku','kami','fun','shide','key'],items:['doku','kohaku','jueki']}}
-function uraDev(v){const was=S;if(T){T=null;document.body.classList.remove('tut')}hide();if(!ocGet()){S=S||newGame();ocSave(devRun())}busy=false;scn='';if(v===0){try{localStorage.setItem(URK,0);if(myNm&&!isUra(myNm))localStorage.setItem(PVK,myNm)}catch(e){}myNm='ごめんねそらまめ';return uraPro()}if(v===1)return uraFight(13);if(v===3)return uraFight(14);S=newGame(v===2?13:14,[],uraRun(v===2?13:14));titled=false;S.over='win';S.foe.life=[];paint();v===2?uraSwap():uraEnd()}
+function uraDev(v){const was=S;if(T){T=null;document.body.classList.remove('tut')}hide();if(!ocGet()){S=S||newGame();ocSave(devRun())}busy=false;scn='';if(v===0){try{localStorage.setItem(URK,0);if(myNm&&!isUra(myNm))localStorage.setItem(PVK,myNm)}catch(e){}myNm='ごめんねそらまめ';return uraPro(1)}if(v===1)return uraFight(13);if(v===3)return uraFight(14);S=newGame(v===2?13:14,[],uraRun(v===2?13:14));titled=false;S.over='win';S.foe.life=[];paint();v===2?uraSwap():uraEnd()}
 
 const MKEY=[...'mushimushi-card-game'].map(c=>c.charCodeAt()),raw=n=>fetch(n+'.json').then(q=>q.json()).then(({d})=>{const s=atob(d),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i)^MKEY[i%MKEY.length]^(i*31>>3&255);return u});
 const MUS={},mus=n=>MUS[n]=MUS[n]||raw(n).then(u=>URL.createObjectURL(new Blob([u],{type:'audio/mpeg'}))).catch(e=>{delete MUS[n];throw e});
@@ -1103,7 +1104,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if('rvl'in D)return location.reload();if('rvk'in D){rvOn=false;myRv=rvGet();hide();save();return S.over?done():paint()}
  if('res'in D){if((T||rvOld())&&titled&&hasSave())return goSave();titled=false;tune();hide();return S.over?done():undefined}
  if('x'in D&&!('y'in D)){sure=false;return hide()}
- if('lv'in D||'wipe'in D){if(busy)return hide();sure=false;if('wipe'in D){keySet(false);try{localStorage.removeItem(KEY);myRv='w'+Date.now();localStorage.setItem(RVK,myRv)}catch(e){}tutDrop();stable=null;S=newGame();const z=isUra(myNm);if(!z)startTut();nmGo=()=>{if(z||isUra(myNm))startTut()};return nameAsk(1)}return fight(+D.lv||1)}
+ if('lv'in D||'wipe'in D){if(busy)return hide();sure=false;if('wipe'in D){keySet(false);try{localStorage.removeItem(KEY);myRv='w'+Date.now();localStorage.setItem(RVK,myRv)}catch(e){}tutDrop();stable=null;S=newGame();const z=isUra(myNm);if(!z)startTut();nmGo=()=>{if(!(isUra(myNm)&&allGet()))dexWipe();if(z||isUra(myNm))startTut()};return nameAsk(1)}if(titled&&!hasSave())dexWipe();return fight(+D.lv||1)}
  if('seen'in D){S.flow.seen=1;save();return stop()}if('decide'in D&&S.flow.lesson===2)return mx.length===2?solo():mx.length?se('dull'):leave();if('decide'in D)return mx.length===2?$('dlg').querySelector('[data-domix]')?.click():mx.length?(se('dull'),$('lsay').textContent='もう1匹いるよ。'):coax();if('gate'in D)return gate(b);if('keyok'in D)return gone();if('nolab'in D){labRun=null;return done()}if('pure'in D)return pure();
  if('sg'in D){S.rt.sel=+D.sg;S.rt.hint=-1;return route()}
  if('dkgo'in D){se('snuff');b.disabled=true;document.querySelector('#dlg .sg').classList.add('gone');const R=S.rt;R.on=1;save();setTimeout(()=>{if(S.rt===R&&S.over==='win'&&!S.flow&&!titled&&document.querySelector('#dlg .pz.wait'))route()},700);return}
@@ -1238,6 +1239,7 @@ let taps=0;$('ov').addEventListener('click',e=>{if(!titled||!e.target.closest('#
 
 const hasSave=()=>{try{const d=JSON.parse((localStorage.getItem(KEY)||'null').replace(/sukashi/g,'jueki'));return!!(d&&d.v===1&&d.B)}catch(e){return false}};
 function goSave(){let d=null;try{d=JSON.parse((localStorage.getItem(KEY)||'null').replace(/sukashi/g,'jueki'))}catch(e){}T=null;document.body.classList.remove('tut');sel=ask=null;msg='';$('units').innerHTML='';hide();scrollTo(0,0);boot(d)}
+const dexWipe=()=>{dexLoad();const o=ocGet();if(o&&!o.dex)try{localStorage.setItem(OCK,JSON.stringify({...o,dex:[...dex]}))}catch(e){}dex=new Set;dexSave()};
 const DEX=['kabu','kuwa','ten','hamushi','kama','ari','hasami','nana','yago','tonbo','yadori','tobi','shimi','hotaru','kagero','hanmyo','jigoku','shide','fun','abura','kami','key','ga'],XKEY='shihonoban-dex';let dex=null;
 const dexSave=()=>{try{localStorage.setItem(XKEY,JSON.stringify([...dex]))}catch(e){}};
 function dexLoad(){if(dex)return;let l=null;try{l=JSON.parse(localStorage.getItem(XKEY))}catch(e){}dex=new Set(l||[]);if(!l&&S&&!T&&(S.path.length||S.run.max)){for(const k of S.run.deck)for(const q of C[k]?.mix||[k])if(DEX.includes(q))dex.add(q);if(S.run.moth)dex.add('ga');dexSave()}}
