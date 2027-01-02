@@ -726,12 +726,13 @@ function done(){if(S.lv===4)S.ck='';const w=S.over==='win',n=S.path.length;if(w&
  route()}
 
 const TFOE={1:['hamushi',2],2:['yago',0],3:['life',2]};
-async function tutFoe(){const rm0=S.st.rem;begin0();const f=TFOE[S.turn];if(f){let id;if(f[0]==='life')id=S.foe.hand[0].id;else{id=S.nid++;S.foe.hand.push({id,k:f[0]})}const k=S.foe.hand.find(c=>c.id===id).k,r=place(S,'foe',id,f[1],3);
+async function tutFoe(){const rm0=S.st.rem;const ev=begin0();if(ev.length){msg='<b>ヤゴ</b>が羽化し、<b>トンボ</b>になった。';se('evo');paint();await wait(1500)}const f=TFOE[S.turn];if(f){let id;if(f[0]==='life')id=S.foe.hand[0].id;else{id=S.nid++;S.foe.hand.push({id,k:f[0]})}const k=S.foe.hand.find(c=>c.id===id).k,r=place(S,'foe',id,f[1],3);
   msg=`標本商は、<b>${C[k].n}</b>を置いた。`+(r.rem?`<br>最奥の${C[r.rem.k].n}は除去された。`:'');if(r.rem)say('おっと、そこは私の席でね。');paint();await wait(r.rem?1700:900)}
  if(f&&S.st.rem>rm0)return;await tutRest()}
 async function tutRest(){msg='標本商の虫が進む。';paint();await marchUI('foe');await wait(250);S.turn++;begin(S,'me')}
-function begin0(){for(const{u}of own(S,'foe')){u.tk++;u.hide=0}}
+function begin0(){const g=[];for(const{u}of own(S,'foe')){u.tk++;u.hide=0;if(u.k==='yago'&&!u.evo){u.evo=1;u.a+=1;u.h+=2;g.push(u)}}return g}
 const cellAt=(x,y)=>`.cell[data-x="${x}"][data-y="${y}"]`,FOE={next:'相手の番',act:tutFoe},GO={ok:'#end'},NX={next:'次へ'};
+const tutL=()=>{const e=S.B[0].find(u=>u&&u.w==='foe');return e?nm(e):'虫'};
 const TUT=[
 {t:'',ok:'#none',say:'やあ。音を、出してもいいかい？'}, // 音を選ぶと次へ
 {t:'',...NX,get say(){return`この森に迷い込んだんだね、\n${myName()}。`}},
@@ -755,8 +756,8 @@ const TUT=[
 {t:'クワガタを、相手の<b>いちばん奥</b>まで進ませて。',hi:[['.cell.r3','相手の最奥',1]],...GO,say:'次は、いちばん奥を目指そう。',done:()=>S.foe.life.length===3},
 {t:'最奥に着くと、<b>LIFEを1枚割る</b>。居座れば、毎番割れるよ。',hi:[['#fL','1枚割れた']],...FOE,say:'おお、お見事！'},
 {t:'最奥の虫は、上に虫を置かれると<b>除去</b>される。もらえるのは<b>2</b>だけ。',hi:[['.cell[data-x="2"][data-y="3"]','上に置かれた'],['#mt','2もらった']],...NX,act:tutRest,say:'惜しかったね。'},
-{t:'左端のヤゴが近い。<b>ハサミムシ</b>を選んで。',say:'おや、左を見てごらん。',ok:'[data-h="804"]',done:()=>sel&&sel.h===804},
-{t:'ヤゴの正面に置いて。',ok:cellAt(0,0),done:()=>S.B[0][0]},
+{get t(){return`左端の${tutL()}が近い。<b>ハサミムシ</b>を選んで。`},say:'おや、左を見てごらん。',ok:'[data-h="804"]',done:()=>sel&&sel.h===804},
+{get t(){return`${tutL()}の正面に置いて。`},ok:cellAt(0,0),done:()=>S.B[0][0]},
 {t:'進ませて。',...GO,done:()=>S.B[0][1]&&S.B[0][1].w==='me'},
 {t:'敵の虫にも、トークンがたまっている。<b>倒すと奪える</b>よ。',hi:[['#mt','奪った']],...FOE,say:'おや、持っていかれた。'},
 {t:'次は、LIFEを割られてみよう。進ませて。',...GO,done:()=>S.B[0][2]},
